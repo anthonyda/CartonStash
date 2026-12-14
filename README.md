@@ -16,7 +16,7 @@
   <a href="https://github.com/anthonyda/CartonStash/blob/main/CHANGELOG.md"><img alt="Latest version" src="https://img.shields.io/github/v/release/anthonyda/CartonStash?label=version" /></a>
   <a href="https://github.com/anthonyda/CartonStash/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/anthonyda/CartonStash/actions/workflows/ci.yml/badge.svg" /></a>
   <img alt="Windows 10 and 11" src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4" />
-  <img alt=".NET 10, WinUI 3" src="https://img.shields.io/badge/.NET%2010-WinUI%203-512BD4" />
+  <img alt=".NET 11, WinUI 3" src="https://img.shields.io/badge/.NET%2011-WinUI%203-512BD4" />
 </p>
 
 CartonStash is a free **graphical interface for WinGet**, the Windows Package Manager (`winget`). Find software, install
@@ -85,7 +85,8 @@ See what's new in each version in the [changelog](CHANGELOG.md).
 
 **Requirements:** Windows 10 version 2004 (build 19041) or later, or Windows 11, with
 [App Installer](https://apps.microsoft.com/detail/9NBLGGH4NNS1) (WinGet) 1.29 or later. The Store installs everything else
-the app needs.
+the app needs. On an Intel or AMD PC, the processor must support SSE4.2 and POPCNT, which .NET 11 needs and Windows 11
+already requires; some very old Windows 10 PCs don't.
 
 ## FAQ
 
@@ -119,7 +120,7 @@ too. It has no telemetry of its own.
 
 ## Build from source
 
-Requirements: Windows 10/11, the [.NET 10 SDK](https://dotnet.microsoft.com/download), App Installer (WinGet) 1.29+.
+Requirements: Windows 10/11, the [.NET 11 SDK](https://dotnet.microsoft.com/download) (11.0.101 or later), App Installer (WinGet) 1.29+.
 Visual Studio 2026 with the *WinUI application development* workload is optional; the CLI is enough.
 
 ```powershell
@@ -135,7 +136,7 @@ You don't need a certificate for any of this. To get a copy you can keep, run `P
 
 Keep the repository at a short path (for example `C:\dev\CartonStash`): long paths break the XAML compiler.
 
-**Built with** C# and .NET 10, WinUI 3 (Windows App SDK), the WinGet COM API (`Microsoft.WindowsPackageManager.ComInterop`),
+**Built with** C# and .NET 11, WinUI 3 (Windows App SDK), the WinGet COM API (`Microsoft.WindowsPackageManager.ComInterop`),
 CommunityToolkit.Mvvm and xUnit.
 
 ## How it's built: spec-driven development

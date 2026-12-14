@@ -1,6 +1,6 @@
 # CartonStash
 
-Windows desktop frontend for WinGet. C# / .NET 10, WinUI 3 (Windows App SDK), WinGet COM API.
+Windows desktop frontend for WinGet. C# / .NET 11, WinUI 3 (Windows App SDK), WinGet COM API.
 
 ## This project is spec-driven
 
@@ -97,5 +97,6 @@ The Store allows 10 screenshots: a new one replaces one of these. Where the file
 - Keep the repo at a short path. Long paths break the XAML compiler (error WMC1006 / WMC9999).
 - Package versions live only in `Directory.Packages.props`. After changing one, run `dotnet restore --force-evaluate` and
   commit the `packages.lock.json` files: CI refuses a restore that doesn't match them (error NU1004).
+- `global.json` picks the SDK: the newest installed .NET 11, never 12 (spec 007 R10.2). It only applies when the current folder is inside the repo.
 - Add the version's section to `CHANGELOG.md` before tagging. Without it the release stops, and `v*` tags can't be moved or deleted, so that version number is lost.
 - Published releases are immutable: files can't be removed, and a deleted release's tag can't be used again.
