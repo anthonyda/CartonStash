@@ -12,6 +12,12 @@ updates:
         patterns:
           - "Microsoft.WindowsAppSDK*"
 
+  # Spec 007 R10.4: the minimum SDK in global.json.
+  - package-ecosystem: dotnet-sdk
+    directory: /
+    schedule:
+      interval: weekly
+
   - package-ecosystem: github-actions
     directory: /
     schedule:

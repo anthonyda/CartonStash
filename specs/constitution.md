@@ -47,5 +47,7 @@ amend this file first, explicitly and with a reason.
 
 ## 5. Stack (pinned in Directory.Packages.props)
 
-.NET 10 · WinUI 3 / Windows App SDK 2.6 · Microsoft.WindowsPackageManager.ComInterop 1.29 ·
+.NET 11 (SDK chosen by `global.json`) · WinUI 3 / Windows App SDK 2.7 · Microsoft.WindowsPackageManager.ComInterop 1.29 ·
 CommunityToolkit.Mvvm · Microsoft.Extensions.DependencyInjection · xUnit
+
+*(Amended 2026-12-14, maintainer's decision: .NET 10 to 11, spec 007 amendment R10. The Windows App SDK was already at 2.7.)*

@@ -2,6 +2,13 @@
 
 What's new in each version of CartonStash. Get it from the [Microsoft Store](https://apps.microsoft.com/detail/9MT37M7DBZRK).
 
+## 1.7.2
+
+### Changed
+
+- **CartonStash now runs on .NET 11.** It brings Microsoft's December 2026 security fixes for .NET, which is included in the app. Nothing changes in how CartonStash works, and your settings and logs are kept.
+- **Very old processors are no longer supported.** On an Intel or AMD PC, .NET 11 needs a processor with SSE4.2 and POPCNT. Windows 11 already requires them; some very old Windows 10 PCs don't have them, and CartonStash no longer starts there.
+
 ## 1.7.1
 
 ### Fixed
