@@ -132,14 +132,20 @@ After going public:
 - [x] **T53.** Runtime version check in `Publish-Release.ps1`. *(R10.3)*
   - Verify: prints 11.0.1 or later for all four builds; a build forced to runtime 11.0.0 fails.
   - 2026-12-14: done. All four builds print 11.0.1. With `TargetLatestRuntimePatch=false`: "Store MSIX x64 contains .NET 11.0.0, older than the SDK's 11.0.1." The same check refuses the released 1.7.1 package: it contains 10.0.15. The script now runs from the repo folder, because `global.json` is only found from there.
-- [ ] **T54.** `global-json-file` in `ci.yml` and `release.yml`; `dotnet-sdk` in `dependabot.yml`. *(R10.2, R10.4)*
+- [x] **T54.** `global-json-file` in `ci.yml` and `release.yml`; `dotnet-sdk` in `dependabot.yml`. *(R10.2, R10.4)*
   - Verify: the CI log shows SDK 11.0.101 or later in use, not just installed; CI passes; Dependabot accepts the config.
-- [ ] **T55.** Test VM, x64 Store MSIX on tester's desktop. *(R10.5)*
+  - 2026-12-14: run 49394626267 passed: SDK 11.0.101 installed and `net11.0` output, 0 warnings, 1,005 unit tests. Dependabot reads its config from `main`, so that part is checked after merging (T57).
+- [x] **T55.** Test VM, x64 Store MSIX on tester's desktop. *(R10.5)*
   - Verify, clean install: opens with no crash logged; search, install, update and uninstall work; a background check runs and is in the history.
   - Verify, update: v1.7.1 from `artifacts\store\1.7.1\` with changed settings, then this build over it: settings, logs and the check schedule are kept.
   - Install the Windows App Runtime that matches SDK 2.7.2 first if the VM's is older. Power the VM off afterwards.
-- [ ] **T56.** README, `CLAUDE.md`, constitution stack line, `CHANGELOG.md`, Store "What's new" text and the processor note. *(R10.6)*
-- [ ] **T57.** After merging: GitHub's alerts for the .NET 10 runtimes close. **Maintainer:** tag v1.7.2, approve the release, upload to Partner Center. *(R10.5)*
+  - 2026-12-14: **Pass.** VM at Windows build 26300.10251, WinGet 1.30, Windows App Runtime 2.7.2, local 1.7.2 build signed in the VM.
+    Over v1.7.1 (runtime 10.0.15): settings, the log and both check tasks kept, and the app runs on .NET 11.0.1. Installed, Settings, Search and
+    details open; jq uninstalled, installed and updated from 1.7.1 to 1.8.2. The background check ran on .NET 11.0.1 and is in the history.
+    Clean install: opens, searches, lists and closes by itself. No crash or .NET error logged.
+  - Not checked: ARM64 (built only), a PC without `x86-64-v2`, and the Store's own update.
+- [x] **T56.** README, `CLAUDE.md`, constitution stack line, `CHANGELOG.md`, Store "What's new" text and the processor note. *(R10.6)*
+- [ ] **T57.** After merging: GitHub's alerts for the .NET 10 runtimes close, and Dependabot shows `dotnet-sdk` with no config error. **Maintainer:** tag v1.7.2, approve the release, upload to Partner Center. *(R10.5)*
 
 ## Manual verification log
 
