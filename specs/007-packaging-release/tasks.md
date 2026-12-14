@@ -123,12 +123,15 @@ After going public:
 
 ## Amendment R10: .NET 11 (approved 2026-12-14)
 
-- [ ] **T51.** Try it first: install SDK 11.0.101 on the PC, add `global.json`, change the target, regenerate the lock files. *(R10.1, R10.2)*
+- [x] **T51.** Try it first: install SDK 11.0.101 on the PC, add `global.json`, change the target, regenerate the lock files. *(R10.1, R10.2)*
   - Verify: Release build with no warnings; unit tests and live WinGet tests pass; `Publish-Release.ps1` builds x64 and ARM64. If WinUI or WinGet fails on .NET 11, stop and report (see Risks).
-- [ ] **T52.** Read every `Dispose` the DI container calls, and fix any that can throw. Check that a damaged ZIP in `AppInstallerSetup` ends in a clear error. *(R10.1)*
+  - 2026-12-14: done. SDK 11.0.101 installed (hash matches Microsoft's). Release build: 0 warnings. 1,004 unit tests and 33 live WinGet tests pass. `Publish-Release.ps1` with `CI=true` builds x64 and ARM64. The lock files lose only `DependencyInjection.Abstractions`, now part of .NET.
+- [x] **T52.** Read every `Dispose` the DI container calls, and fix any that can throw. Check that a damaged ZIP in `AppInstallerSetup` ends in a clear error. *(R10.1)*
   - Verify: review; a unit test with a damaged ZIP; the app closes in the VM with no crash logged.
-- [ ] **T53.** Runtime version check in `Publish-Release.ps1`. *(R10.3)*
+  - 2026-12-14: no type in `src` implements `IDisposable` or `IAsyncDisposable`, so the container has nothing of ours to dispose. `AppInstallerSetup` already catches `InvalidDataException`; new test `Reports_a_damaged_dependency`. Closing: see T55.
+- [x] **T53.** Runtime version check in `Publish-Release.ps1`. *(R10.3)*
   - Verify: prints 11.0.1 or later for all four builds; a build forced to runtime 11.0.0 fails.
+  - 2026-12-14: done. All four builds print 11.0.1. With `TargetLatestRuntimePatch=false`: "Store MSIX x64 contains .NET 11.0.0, older than the SDK's 11.0.1." The same check refuses the released 1.7.1 package: it contains 10.0.15. The script now runs from the repo folder, because `global.json` is only found from there.
 - [ ] **T54.** `global-json-file` in `ci.yml` and `release.yml`; `dotnet-sdk` in `dependabot.yml`. *(R10.2, R10.4)*
   - Verify: the CI log shows SDK 11.0.101 or later in use, not just installed; CI passes; Dependabot accepts the config.
 - [ ] **T55.** Test VM, x64 Store MSIX on tester's desktop. *(R10.5)*

@@ -54,6 +54,25 @@ function Clear-Build {
     }
 }
 
+# The .NET runtime inside a build must be at least the one that came with the SDK, so security fixes ship (R10.3).
+function Assert-Runtime([string]$Json, [string]$Label) {
+    $found = ($Json | ConvertFrom-Json).runtimeOptions.includedFrameworks | Where-Object name -eq 'Microsoft.NETCore.App'
+    if (-not $found) { throw "$Label doesn't say which .NET runtime it contains." }
+    if ([version]$found.version -lt [version]$sdkRuntime) { throw "$Label contains .NET $($found.version), older than the SDK's $sdkRuntime." }
+    Write-Host "$Label contains .NET $($found.version)."
+}
+
+function Read-MsixText([string]$Path, [string]$Name) {
+    $zip = [IO.Compression.ZipFile]::OpenRead($Path)
+    try {
+        $entry = $zip.GetEntry($Name)
+        if (-not $entry) { throw "$Path has no $Name." }
+        $reader = [IO.StreamReader]::new($entry.Open())
+        try { $reader.ReadToEnd() } finally { $reader.Dispose() }
+    }
+    finally { $zip.Dispose() }
+}
+
 function Build-Msix([string]$Rid, [string]$Arch, [string]$Destination) {
     Clear-Build
     $packages = Join-Path $app 'AppPackages'
@@ -61,6 +80,7 @@ function Build-Msix([string]$Rid, [string]$Arch, [string]$Destination) {
     dotnet publish $app -c Release -r $Rid -p:PackageMsix=true -p:Version=$semver -p:Platform=$Arch
     if ($LASTEXITCODE) { throw "MSIX build failed for $Rid." }
     $msix = Get-ChildItem $packages -Recurse -Filter *.msix | Select-Object -First 1
+    Assert-Runtime (Read-MsixText $msix.FullName 'CartonStash.runtimeconfig.json') "Store MSIX $Arch"
     Copy-Item $msix.FullName $Destination
 }
 
@@ -74,7 +94,14 @@ $store = $versioned `
     -replace '(<Identity [^>]*Publisher=")[^"]+(")', '${1}CN=8E7BFF24-3095-4F83-84B3-2D4A3E780750$2' `
     -replace '(<PublisherDisplayName>)[^<]+', '${1}anthonydapps'
 
+# dotnet looks for global.json from the current folder up, so the pinned SDK (R10.2) needs the repo as the current folder.
+Push-Location $root
 try {
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $sdkRuntime = dotnet msbuild $app -getProperty:BundledNETCoreAppPackageVersion
+    if ($LASTEXITCODE -or -not $sdkRuntime) { throw "Can't read the SDK's .NET runtime version: $sdkRuntime" }
+    Write-Host "SDK $(dotnet --version), .NET runtime $sdkRuntime."
+
     foreach ($rid in $Runtimes) {
         $arch = $rid.Split('-')[1]
 
@@ -94,12 +121,14 @@ try {
         if (-not (Test-Path $pri)) { throw "Portable build for $rid has no CartonStash.pri: the app would crash at start." }
         # A complete file holds WinUI's resources too, about 2.4 MB. Without them the app crashes the same way.
         if ((Get-Item $pri).Length -lt 1MB) { throw "Portable build for $rid has an incomplete CartonStash.pri: the app would crash at start." }
+        Assert-Runtime (Get-Content (Join-Path $portable 'CartonStash.runtimeconfig.json') -Raw) "Portable $arch"
         Get-ChildItem $portable -Filter *.pdb | Remove-Item
         Compress-Archive -Path (Join-Path $portable '*') -DestinationPath (Join-Path $Output "CartonStash_${semver}_${arch}_portable.zip")
         Remove-Item $portable -Recurse -Force
     }
 }
 finally {
+    Pop-Location
     Set-Content $manifestPath $manifest -NoNewline
 }
 
