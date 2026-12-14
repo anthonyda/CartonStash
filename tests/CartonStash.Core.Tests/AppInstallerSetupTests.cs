@@ -106,6 +106,28 @@ public class AppInstallerSetupTests
         Assert.Empty(run.Added);
     }
 
+    [Fact] // 007 R10.1: .NET 11 checks each entry's CRC32 and throws on a damaged one
+    public async Task Reports_a_damaged_dependency()
+    {
+        byte[] payload = [.. "dependency payload"u8];
+        using var memory = new MemoryStream();
+        using (var archive = new ZipArchive(memory, ZipArchiveMode.Create, leaveOpen: true))
+        {
+            using var entry = archive.CreateEntry("x64/a.appx", CompressionLevel.NoCompression).Open();
+            entry.Write(payload);
+        }
+        var zip = memory.ToArray();
+        var at = zip.AsSpan().IndexOf(payload);
+        Assert.True(at > 0);
+        zip[at] ^= 0xFF;
+        var run = new Run();
+
+        var error = await run.Setup(zip).RunAsync(NoProgress, default);
+
+        Assert.Contains("couldn't be downloaded", error);
+        Assert.Empty(run.Added);
+    }
+
     [Fact] // BR-11: Windows throws when it can't deploy; the reason still shows
     public async Task Passes_on_the_reason_when_windows_throws()
     {

@@ -1,7 +1,7 @@
 {
   "version": 2,
   "dependencies": {
-    "net10.0-windows10.0.26100": {
+    "net11.0-windows10.0.26100": {
       "coverlet.collector": {
         "type": "Direct",
         "requested": "[10.1.1, )",
@@ -120,7 +120,7 @@
         "contentHash": "O2KWbqShmCi9KZgmweDo2DxPFDskM8IDtXkhnVt1d/lNL22eBqPAM69YobFLbMUB+cdTQrApQJx+qhQRXkiltw=="
       }
     },
-    "net10.0-windows10.0.26100/win-arm64": {},
-    "net10.0-windows10.0.26100/win-x64": {}
+    "net11.0-windows10.0.26100/win-arm64": {},
+    "net11.0-windows10.0.26100/win-x64": {}
   }
 }
