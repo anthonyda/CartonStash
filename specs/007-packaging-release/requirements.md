@@ -1,6 +1,6 @@
 # 007 – Packaging and release: Requirements
 
-**Status:** Approved (2026-10-30). Amendment R5 (release hardening) approved 2026-10-30. Amendment R6 (Microsoft Store) approved 2026-10-30. Amendment R7 (smaller packages) approved 2026-10-31. Amendment R8 (shared runtime on GitHub) approved 2026-10-31. Amendment R9 (Microsoft Store only) approved 2026-11-01
+**Status:** Approved (2026-10-30). Amendment R5 (release hardening) approved 2026-10-30. Amendment R6 (Microsoft Store) approved 2026-10-30. Amendment R7 (smaller packages) approved 2026-10-31. Amendment R8 (shared runtime on GitHub) approved 2026-10-31. Amendment R9 (Microsoft Store only) approved 2026-11-01. Amendment R10 (.NET 11) approved 2026-12-14
 **Depends on:** 001–006 (can start in parallel once 003 is done)
 
 ## Problem
@@ -16,6 +16,11 @@ release path has to protect the key and let users check what they download.
 it and Windows keeps it up to date, so nobody has to trust a certificate by hand. GitHub keeps the source and the changelog, and
 anyone can still build the app from the README.
 
+*Amendment R10 (.NET 11, 2026-12-14):* the Store package bundles .NET, and v1.7.1 was built with runtime 10.0.15. .NET 10.0.16 and 11.0.1
+(both 2026-12-08) fix security flaws in it. Nothing in the repo says which SDK to build with, so `dotnet` takes the newest on the build
+machine. GitHub's Windows image now has SDK 11.0.100 next to 10.0: its dependency scan of `main` used that one and resolved the older 10.0.15
+runtime, although the workflow had just installed 10.0.405. A release could miss a security fix the same way, with no warning.
+
 ## User stories
 
 - **US1.** As a user, I want to install the app like any Windows app (Start menu entry, clean uninstall).
@@ -29,6 +34,8 @@ anyone can still build the app from the README.
 - **US9.** As a user, I want one place to get CartonStash, signed by Microsoft and kept up to date. *(Amendment R9.)*
 - **US10.** As a developer, I want to build and run CartonStash from the source with only the README. *(Amendment R9.)*
 - **US11.** As someone who installed a GitHub file earlier, I want to know how to move to the Store and undo the certificate trust. *(Amendment R9.)*
+- **US12.** As a user, I want each release to carry the newest .NET security fixes. *(Amendment R10.)*
+- **US13.** As the maintainer, I want to choose when the app moves to a new .NET version, not the build machine. *(Amendment R10.)*
 
 ## Acceptance criteria (EARS)
 
@@ -85,6 +92,12 @@ anyone can still build the app from the README.
 | R9.7 | US11  | `SECURITY.md` shall keep the certificate's thumbprint, name v1.0.5 as the last release signed with it, and say how to move from a GitHub install to the Store and how to remove the certificate from `LocalMachine\TrustedPeople`. |
 | R9.8 | US9   | The release workflow shall hold no signing step and no signing secrets, and the `SIGNING_PFX_*` secrets shall be deleted. The job that publishes a release shall stay in the `release` environment, behind the maintainer's approval. |
 | R9.9 | US9   | The Store MSIX build (R6.1 to R6.3) shall not change: the `build` job has no secrets and keeps the `store` artifact for Partner Center. |
+| R10.1 | US12 | The app, Core and the tests shall target .NET 11 (`net11.0-windows10.0.26100.0`). The minimum Windows version shall stay 10.0.19041. |
+| R10.2 | US13 | The repository shall name the SDK to build with. Builds on the PC, in CI and in the release workflow shall use the newest .NET 11 SDK installed, at least 11.0.101, and shall never move to .NET 12 by themselves. If no such SDK is installed, the build shall fail. |
+| R10.3 | US12 | `Publish-Release.ps1` shall print the .NET runtime version inside each Store MSIX and portable build, and shall fail if it's older than the runtime that came with the SDK in R10.2. |
+| R10.4 | US12 | Dependabot shall propose updates for the SDK version in R10.2. |
+| R10.5 | US12 | The .NET 11 Store build shall pass R7.5's checks in the test VM, plus a background update check (spec 010), and shall install over v1.7.1 keeping its settings and logs (R7.6). |
+| R10.6 | US12 | The README's requirements and the Store listing shall say that x64 PCs need a processor with the `x86-64-v2` instructions, which .NET 11 requires. |
 
 ### What amendment R9 replaces
 
@@ -128,6 +141,14 @@ All other rows are unchanged, including R5.2 to R5.4, R5.10, R5.12, R5.13 and th
 
 - **Amendment R6: signing through the Store, decided 2026-10-30.** No certificate is bought. Store-only signing leaves the GitHub files self-signed, and
   R2.2 (winget-pkgs) stays deferred. Store users can install with `winget install 9MT37M7DBZRK --source msstore` once the app is listed.
+
+## Open questions (amendment R10)
+
+- **.NET 10.0.16 now and .NET 11 later, or .NET 11 now?** **Decided 2026-12-14: .NET 11 now** (maintainer). Both are supported until 2028-11-14.
+- **Some old Windows 10 PCs lose the app. Accept it?** **Decided 2026-12-14: yes, and say so** (maintainer, R10.6). .NET 11 doesn't start on an x64 processor without `x86-64-v2` (SSE4.2, POPCNT). Microsoft says
+  Windows 11 requires these instructions, and so do all processors officially supported on Windows 10. The app allows Windows 10 from build 19041, so such a PC may have it today. Whether the
+  Store can hold the update back from those PCs wasn't found.
+- **Version number.** **Decided 2026-12-14: 1.7.2** (maintainer), since nothing changes in what the app does.
 
 ## Open questions (amendment R9)
 

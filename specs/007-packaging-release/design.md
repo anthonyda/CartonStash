@@ -1,6 +1,6 @@
 # 007 – Packaging and release: Design
 
-**Status:** Approved (2026-10-30). Amendment R5 (release hardening) approved 2026-10-30
+**Status:** Approved (2026-10-30). Amendment R5 (release hardening) approved 2026-10-30. Amendment R10 (.NET 11) approved 2026-12-14
 **Requirements:** [requirements.md](requirements.md)
 
 ## Overview
@@ -192,7 +192,37 @@ Get-ChildItem Cert:\LocalMachine\TrustedPeople | Where-Object Thumbprint -eq 99E
 - **Old release notes.** R9.4 was done on the maintainer's request, ahead of this review. Until T45, the README is the only place with the thumbprint and install steps for those files (R5.8).
 - **Rollout.** 1. Merge the code and docs. 2. Tag the next release: notes only on GitHub, and the `store` artifact goes to Partner Center (T33). 3. Delete the secrets. 4. Carry out the decisions on the old files and the key.
 
+## Amendment R10: .NET 11 (approved 2026-12-14)
+
+- **Target (R10.1).** `TargetFramework` in `Directory.Build.props`, the only place it's set. The three `packages.lock.json` files name the framework, so they're regenerated with `dotnet restore --force-evaluate`.
+- **SDK (R10.2).** A `global.json` at the root:
+
+  ```json
+  { "sdk": { "version": "11.0.101", "rollForward": "latestMinor" } }
+  ```
+
+  `latestMinor` takes the highest installed 11.x SDK from 11.0.101 up, and fails if there's none. GitHub's preinstalled 11.0.100 is too old to be picked.
+- **Workflows (R10.2).** Both replace `dotnet-version: 10.0.x` with `global-json-file: global.json`. The pinned `setup-dotnet` v6.1.0 documents that it follows `rollForward` and takes the highest SDK the policy allows. This keeps R5.12's intent, that a rebuild picks up the newest patch, and replaces its floating `10.0.x`.
+- **Guard (R10.3).** After each publish, `Publish-Release.ps1` reads `includedFrameworks` in `CartonStash.runtimeconfig.json` (from inside the MSIX for the Store build), compares it with the SDK's `BundledNETCoreAppPackageVersion`, and prints it.
+- **Dependabot (R10.4).** A `dotnet-sdk` entry, weekly. It raises the minimum in `global.json`; the newest patch is used even before that.
+- **Packages.** `Microsoft.Extensions.DependencyInjection` 11.0.1 stays: .NET 11 includes only its `Abstractions`, which the app doesn't reference directly. The Windows App SDK (2.7.2) and WinGet interop (1.29.380) versions don't change. Nothing read so far confirms they work on .NET 11, so T51 tries them before the rest is done.
+- **Docs.** README (badge, requirements, built with), `CLAUDE.md`, and the constitution's stack line, which also still says Windows App SDK 2.6. `CHANGELOG.md` gets 1.7.2.
+
+**.NET 11 breaking changes checked against the code** ([Microsoft's list](https://learn.microsoft.com/dotnet/core/compatibility/11), which says it isn't complete):
+
+| Change | Effect here |
+|---|---|
+| x64 needs `x86-64-v2` | Some old Windows 10 PCs can't run the app (R10.6). On processors without AVX2, startup may be slower |
+| Stricter `Uri` parsing | The app parses web addresses from packages and release notes. The change is about malformed IPv6 hosts and relative addresses with escaped letters. The unit tests cover the parsers |
+| Nine `Microsoft.Extensions` libraries are built in | None is referenced directly, so no warning NU1510 is expected |
+| ZIP entries are checked against their CRC32 when read | `AppInstallerSetup` unzips App Installer's dependencies. A damaged download now fails instead of being unpacked, so its failure message needs checking (T52) |
+| `DateOnly`/`TimeOnly` `TryParse`, `GetCommandLineArgs`, `TickCount`, `Math.Round` | Not used in `src` |
+| DI disposes every service even after an error | Matters only if a service's `Dispose` throws. Checked in T52 |
+
 ## Testing strategy
+
+*Amendment R10:* unit tests and the live WinGet tests on .NET 11. Then the Store MSIX in the test VM (`TEST-ENV.local.md`), never on the PC: a clean install, and an update over the v1.7.1 package. ARM64 is built but can't be run here.
+
 
 | Criteria | How |
 |----------|-----|
@@ -217,6 +247,9 @@ Get-ChildItem Cert:\LocalMachine\TrustedPeople | Where-Object Thumbprint -eq 99E
 *Amendment R9:* R9.2 and R9.3 on the next tag: `gh release view` shows the notes and no files, and `Get-Changelog.ps1` fails on a version with no section. R9.4 by reading back all four releases. R9.5 and R9.7 by review and by following the steps. R9.6 from a fresh clone, using only the README: `dotnet run` works, and the zip's app opens with no crash logged. R9.8 and R9.9 by review of `release.yml` and `gh secret list --env release`.
 
 ## Risks and alternatives considered
+
+- **WinUI or WinGet's COM interop fails on .NET 11 (amendment R10).** T51 finds out first. If one does, stop and fall back to .NET 10.0.16 with the same `global.json` approach, so the security fix still ships.
+- **A floating SDK with lock files (amendment R10).** Microsoft's docs advise `rollForward: disable` when using lock files, because an SDK can add packages tied to its version. R5.12's check found none in ours. If one appears, CI stops with NU1004 instead of building something else. A fixed version was rejected: every security patch would wait for a merged pull request.
 
 - **The Store as the only route (amendment R9).** A rejected or slow certification holds up every fix, with no GitHub build to fall back on, and PCs that block the Store can only build from source. Accepted by the maintainer's decision.
 - **Links to old files (amendment R9).** Deleting the old releases breaks any link to their files. The README's GitHub install steps describe files that no longer exist until T45 replaces them.

@@ -1,6 +1,6 @@
 # 007 – Packaging and release: Tasks
 
-**Status:** In progress (Windows Sandbox check, T33 and R9's first tag pending). Amendment R5: done 2026-10-30
+**Status:** In progress (Windows Sandbox check, T33 and R9's first tag pending). Amendment R5: done 2026-10-30. Amendment R10: in progress
 **Design:** [design.md](design.md)
 
 - [x] **T1.** `Package.appxmanifest` (Anthony.CartonStash, CN=Anthony) + logo set rendered from `AppIcon.svg` (`tools/Render-Logos.ps1`). *(R1.2)*
@@ -120,6 +120,23 @@ After going public:
   - Done 2026-11-01, on the maintainer's approval and ahead of review (see the log).
 - [x] **T50. Maintainer.** Delete the releases of v1.0.3 to v1.0.5, keeping the tags, after T49. *(R9.4)*
   - Done 2026-11-01, with v1.0.2's before it. Read back: `gh release list` shows only `1.0.2` to `1.0.5`, `1.0.5` is latest, and every `v` tag remains.
+
+## Amendment R10: .NET 11 (approved 2026-12-14)
+
+- [ ] **T51.** Try it first: install SDK 11.0.101 on the PC, add `global.json`, change the target, regenerate the lock files. *(R10.1, R10.2)*
+  - Verify: Release build with no warnings; unit tests and live WinGet tests pass; `Publish-Release.ps1` builds x64 and ARM64. If WinUI or WinGet fails on .NET 11, stop and report (see Risks).
+- [ ] **T52.** Read every `Dispose` the DI container calls, and fix any that can throw. Check that a damaged ZIP in `AppInstallerSetup` ends in a clear error. *(R10.1)*
+  - Verify: review; a unit test with a damaged ZIP; the app closes in the VM with no crash logged.
+- [ ] **T53.** Runtime version check in `Publish-Release.ps1`. *(R10.3)*
+  - Verify: prints 11.0.1 or later for all four builds; a build forced to runtime 11.0.0 fails.
+- [ ] **T54.** `global-json-file` in `ci.yml` and `release.yml`; `dotnet-sdk` in `dependabot.yml`. *(R10.2, R10.4)*
+  - Verify: the CI log shows SDK 11.0.101 or later in use, not just installed; CI passes; Dependabot accepts the config.
+- [ ] **T55.** Test VM, x64 Store MSIX on tester's desktop. *(R10.5)*
+  - Verify, clean install: opens with no crash logged; search, install, update and uninstall work; a background check runs and is in the history.
+  - Verify, update: v1.7.1 from `artifacts\store\1.7.1\` with changed settings, then this build over it: settings, logs and the check schedule are kept.
+  - Install the Windows App Runtime that matches SDK 2.7.2 first if the VM's is older. Power the VM off afterwards.
+- [ ] **T56.** README, `CLAUDE.md`, constitution stack line, `CHANGELOG.md`, Store "What's new" text and the processor note. *(R10.6)*
+- [ ] **T57.** After merging: GitHub's alerts for the .NET 10 runtimes close. **Maintainer:** tag v1.7.2, approve the release, upload to Partner Center. *(R10.5)*
 
 ## Manual verification log
 
