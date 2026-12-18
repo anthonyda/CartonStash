@@ -1,6 +1,6 @@
 # 013 – Honest operation results: Design
 
-**Status:** Done (2026-11-07). Approved 2026-11-07. **Amendment R5: Draft (2026-12-18)**
+**Status:** Done (2026-11-07). Approved 2026-11-07. **Amendment R5: done 2026-12-18**
 **Requirements:** [requirements.md](requirements.md)
 
 ## Overview
@@ -192,7 +192,7 @@ Manual checks, in the CartonStash-Test VM only (never on this PC):
 - **R2 as a failure instead of a warning.** Rejected: WinGet reported success and the installer may really be finishing.
   A warning says what we know.
 
-## Amendment R5: an MSIX update refused because of a leftover copy (Draft, 2026-12-18)
+## Amendment R5: an MSIX update refused because of a leftover copy (approved 2026-12-18)
 
 **Overview.** One more arm in `WinGetPackageInstaller.MapInstallResult`, keyed on the installer exit code, as 017's
 admin-rights codes are. Nothing else changes: no new call to WinGet, no new button, Retry as today.
