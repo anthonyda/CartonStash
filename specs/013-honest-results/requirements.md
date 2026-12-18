@@ -1,6 +1,6 @@
 # 013 – Honest operation results: Requirements
 
-**Status:** Done (2026-11-07). R2.2 checked by unit tests only (no older Fusion installer exists). **Amendment R5 (an MSIX update refused because of a leftover copy, 2026-12-18): Draft**
+**Status:** Done (2026-11-07). R2.2 checked by unit tests only (no older Fusion installer exists). **Amendment R5 (an MSIX update refused because of a leftover copy): approved 2026-12-18**
 **Depends on:** 003 (R5.2 readable reasons, R7), 004 (R2.4, R6.1), 009 (R2.2 operation log)
 
 ## Problem
@@ -86,7 +86,7 @@ can show).
   - Packages installed side by side, where WinGet may keep listing the old version after a good update.
   - Whether WinGet still reports an update for Miniconda on the Updates page, or hides it as the CLI may do.
 
-## Amendment R5: an MSIX update refused because of a leftover copy (Draft, 2026-12-18)
+## Amendment R5: an MSIX update refused because of a leftover copy (approved 2026-12-18)
 
 ### Problem
 

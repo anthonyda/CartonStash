@@ -1,6 +1,6 @@
 # 013 – Honest operation results: Tasks
 
-**Status:** Done (2026-11-07)
+**Status:** Done (2026-11-07). Amendment R5: T8, T9 pending design approval
 **Design:** [design.md](design.md)
 
 Tick a task only when its verification passes. Keep tasks small enough for one commit.
@@ -31,6 +31,14 @@ Manual checks run in the CartonStash-Test VM (or Windows Sandbox), never on the 
   - Fusion: install an older `Autodesk.Fusion` if winget-pkgs still has one, then update → "Update not confirmed", caution icon, warning notification, log `Result: Update not confirmed`, row still offers Update. If no older manifest exists, record that and rely on T5.
   - EA app: install an older `ElectronicArts.EADesktop`, delete `C:\Program Files\Electronic Arts\EA Desktop\EA Desktop\EAUninstall.exe`, then update → the R1.2 message.
   - An ordinary update and an ordinary uninstall still say "Updated successfully" / "Uninstalled successfully". Run Update all on several packages and note whether it's noticeably slower.
+
+## Amendment R5 (approved 2026-12-18)
+
+- [ ] **T8.** `PackageAlreadyExists`, `LeftoverCopyMessage`, `MapInstallResult(targetVersion)` and its arm; `InstallAsync`
+  passes the target version. *(R5.1 to R5.4)*
+  - Verify: `WinGetErrorMessageTests`: update and install wording, with and without a version, a name that carries the
+    version; `Retryable`; going back with `0x80073CFB` gets R5's message; exit code `0x80073CF0` unchanged.
+- [ ] **T9.** CHANGELOG entry; statuses and roadmap row. Manual check: none possible (Q1); record unit tests only.
 
 ## Manual verification log
 
