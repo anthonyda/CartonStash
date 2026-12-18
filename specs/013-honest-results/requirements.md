@@ -1,6 +1,6 @@
 # 013 – Honest operation results: Requirements
 
-**Status:** Done (2026-11-07). R2.2 checked by unit tests only (no older Fusion installer exists)
+**Status:** Done (2026-11-07). R2.2 checked by unit tests only (no older Fusion installer exists). **Amendment R5 (an MSIX update refused because of a leftover copy): done 2026-12-18, unit tests only**
 **Depends on:** 003 (R5.2 readable reasons, R7), 004 (R2.4, R6.1), 009 (R2.2 operation log)
 
 ## Problem
@@ -85,3 +85,55 @@ can show).
     an ARP entry the ID doesn't hold the version.
   - Packages installed side by side, where WinGet may keep listing the old version after a good update.
   - Whether WinGet still reports an update for Miniconda on the Updates page, or hides it as the CLI may do.
+
+## Amendment R5: an MSIX update refused because of a leftover copy (approved 2026-12-18)
+
+### Problem
+
+The maintainer's PC, Intelligent Terminal (`Microsoft.IntelligentTerminal`, MSIX bundle from GitHub). Sources: CartonStash's
+operation log `20261218-113702-Upgrade-Microsoft.IntelligentTerminal.log`, with WinGet's log in it, and Windows' log
+*Microsoft-Windows-AppXDeploymentServer/Operational* (read 2026-12-18).
+
+| When | Source | What happened |
+|------|--------|---------------|
+| 2026-12-17 18:35 to 22:48 | AppX deployment log | Version 0.3.3491.0 staged on the PC (as SYSTEM). Registering it for the maintainer failed several times with `0x80073D02` ("Unable to install because the following apps need to be closed"). No CartonStash log for these: something else started them |
+| 2026-12-18 11:37:03 | WinGet's log | CartonStash's update 0.3.3301.0 → 0.3.3491.0: WinGet downloaded the bundle again and asked Windows to stage it |
+| 11:37:17 | WinGet's and the AppX log | Windows refused: "the provided package has the same identity as an already-installed package but the contents are different. Increment the version number of the package to be installed, or remove the old package for every user on the system" (`0x80073CFB`) |
+| 11:37:17 to 18 | WinGet's and the AppX log | WinGet removed the 0.3.3491.0 bundle ("Successfully completed"); Windows moved both 0.3.3491.0 folders to `WindowsApps\Deleted` |
+| 11:37:18 | CartonStash | Failed, "The installer failed with error code 0x80073CFB." WinGet status `InstallError`, exit code `0x80073CFB` (2147958011), extended error `0x8A15010D`, which WinGet's documentation names `APPINSTALLER_CLI_ERROR_INSTALL_ALREADY_INSTALLED`, "Another version of this application is already installed." |
+| Now | `Get-AppxPackage` (current user) | 0.3.3301.0 installed. Other accounts' packages can't be read without administrator rights |
+
+So the message is a bare code, and the update's own retry may well work, since the leftover copy was removed right after.
+**Not known:** whether Retry now succeeds. It hasn't been tried (the maintainer's PC isn't used for tests); see Q1.
+
+### User stories
+
+- **US4.** As a user whose MSIX update was refused because Windows already had a different copy of that version, I want
+  to be told so in words and what to do next.
+
+### Acceptance criteria
+
+| ID   | Story | Criterion |
+|------|-------|-----------|
+| R5.1 | US4   | If an install or update fails with the installer exit code `0x80073CFB`, then the result shall say: "Windows refused {name} {version}: a different copy of that same version was already on this PC, left by an earlier install or update that didn't finish." followed by R5.2. |
+| R5.2 | US4   | The next sentences shall say what to do: "WinGet removed that copy afterwards, so Retry should get past this. Close {name} first: Windows finishes the update only while {name} isn't running." *(Settled by Q1's Retry, 2026-12-18.)* |
+| R5.3 | –     | Retry stays. The app removes nothing itself (P2). |
+| R5.4 | –     | Only `0x80073CFB`, the measured code. WinGet's status, exit code and extended error stay in the operation log (R4.1); every other result reads as today (R4.2). |
+
+### Open questions
+
+- **Q1. Does Retry work?** *Answered 2026-12-18, the maintainer's Retry at 15:32* (log
+  `20261218-153255-Upgrade-Microsoft.IntelligentTerminal.log`): staging 0.3.3491.0 succeeded this time, so the leftover
+  copy was no longer in the way. Registering it then failed with `0x80073D02`, "Unable to install because the following
+  apps need to be closed Microsoft.IntelligentTerminal_0.3.3301.0_x64", and WinGet still reported `Ok`, exit 0; the app
+  showed 013 R2.2's "Update not confirmed" warning, which the maintainer found right. Intelligent Terminal was running
+  (`WindowsTerminal.exe`, `wta.exe`, `wtcli.exe` from its 0.3.3301.0 package, read with `Get-Process`). The 2026-12-17
+  failures were the same `0x80073D02`, so a running Intelligent Terminal is likely how the leftover copy came about.
+  Not measured: whether the update finishes once it's closed. No VM case: Windows staging other contents under the same
+  version can't be set up on demand.
+- **Q2. An action to remove the leftover copy?** *Proposed:* not now. It isn't something WinGet does on request
+  (constitution A2), it may need administrator rights for another account's copy, and one case was seen.
+- **Q3. `0x80073D02` (an app to close) behind an "Update not confirmed".** Now measured from CartonStash (Q1), but WinGet
+  reports it as success, so it shows only in WinGet's log. *Proposed:* out of scope here: R2.2's warning reads right,
+  and naming the running app would mean reading WinGet's log text, which no requirement does yet. A spec of its own if
+  wanted.

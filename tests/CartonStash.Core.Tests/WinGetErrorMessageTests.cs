@@ -414,6 +414,63 @@ public class WinGetErrorMessageTests
         Assert.True(outcome.Retryable);
     }
 
+    // --- 013 R5: an MSIX refused because a different copy of that version was already on the PC (0x80073CFB)
+
+    private const uint PackageAlreadyExists = 0x80073CFB;
+
+    private const int AlreadyInstalled = unchecked((int)0x8A15010D);
+
+    [Fact] // R5.1, R5.2: Intelligent Terminal, the maintainer's PC, 2026-12-18
+    public void A_leftover_copy_says_what_happened_and_what_to_do()
+    {
+        var outcome = WinGetPackageInstaller.MapInstallResult(OperationKind.Upgrade, InstallResultStatus.InstallError, PackageAlreadyExists, false,
+            InstallScope.Any, AlreadyInstalled, "Intelligent Terminal", targetVersion: "0.3.3491.0");
+
+        Assert.Equal("Windows refused Intelligent Terminal 0.3.3491.0: a different copy of that same version was already on this PC, "
+            + "left by an earlier install or update that didn't finish. WinGet removed that copy afterwards, so Retry should get past this. "
+            + "Close Intelligent Terminal first: Windows finishes the update only while Intelligent Terminal isn't running.", outcome.Message);
+        Assert.Equal(OperationResult.Failed, outcome.Result);
+        Assert.True(outcome.Retryable); // R5.3
+    }
+
+    [Fact] // R5.1: an install, no version known
+    public void An_install_without_a_version_says_the_install()
+    {
+        var outcome = WinGetPackageInstaller.MapInstallResult(OperationKind.Install, InstallResultStatus.InstallError, PackageAlreadyExists, false,
+            InstallScope.Any, AlreadyInstalled, "Intelligent Terminal");
+
+        Assert.StartsWith("Windows refused Intelligent Terminal: a different copy of the version it was installing was already on this PC", outcome.Message);
+        Assert.Contains("Windows finishes the install only while", outcome.Message);
+    }
+
+    [Fact] // R5.1: a name that already carries the version doesn't repeat it (020 T11's rule)
+    public void A_name_with_the_version_is_not_repeated()
+    {
+        var outcome = WinGetPackageInstaller.MapInstallResult(OperationKind.Upgrade, InstallResultStatus.InstallError, PackageAlreadyExists, false,
+            InstallScope.Any, AlreadyInstalled, "Tool 2.0 (x64)", targetVersion: "2.0");
+
+        Assert.StartsWith("Windows refused Tool 2.0 (x64): a different copy", outcome.Message);
+    }
+
+    [Fact] // design: before going back's arm, whose advice to uninstall first doesn't fit
+    public void Going_back_with_that_code_gets_the_leftover_message()
+    {
+        var outcome = WinGetPackageInstaller.MapInstallResult(OperationKind.Install, InstallResultStatus.InstallError, PackageAlreadyExists, false,
+            InstallScope.Any, AlreadyInstalled, "Tool", goingBackTo: "1.0", installedVersion: "2.0");
+
+        Assert.StartsWith("Windows refused Tool 1.0: a different copy of that same version", outcome.Message);
+        Assert.False(outcome.OffersUninstallFirst);
+    }
+
+    [Fact] // R5.4: only the measured code
+    public void Another_msix_code_keeps_the_usual_message()
+    {
+        var outcome = WinGetPackageInstaller.MapInstallResult(OperationKind.Upgrade, InstallResultStatus.InstallError, 0x80073CF0, false,
+            InstallScope.Any, AlreadyInstalled, "Tool", targetVersion: "2.0");
+
+        Assert.Equal("The installer failed with error code 0x80073CF0.", outcome.Message);
+    }
+
     // --- 003 R8.4: WinGet couldn't uninstall the installed version (0x8A150030)
 
     private const int UninstallCommandFailed = unchecked((int)0x8A150030);

@@ -163,7 +163,8 @@ public sealed class WinGetPackageInstaller(CatalogConnection connection, ISettin
         var extendedError = result.ExtendedErrorCode?.HResult ?? 0;
         var running = await RunningFilesAfterAsync(extendedError, package);
         var outcome = MapInstallResult(kind, result.Status, result.InstallerErrorCode, result.RebootRequired, settings.Current.InstallScope,
-            extendedError, name, running, goingBackTo: goingBack ? version : null, installedVersion: info.InstalledVersion, mode: mode)
+            extendedError, name, running, goingBackTo: goingBack ? version : null, installedVersion: info.InstalledVersion, mode: mode,
+            targetVersion: version ?? info.AvailableVersion) // 013 R5.1
             with { Details = FormatDetails(result.Status.ToString(), result.InstallerErrorCode, result.ExtendedErrorCode), Scope = scope, ScopeSource = scopeSource, Mode = mode };
         // 015 R3.2: an update that kept the installed scope against a scope chosen in Settings says so.
         return kind == OperationKind.Upgrade && outcome.Result == OperationResult.Succeeded
@@ -749,6 +750,25 @@ public sealed class WinGetPackageInstaller(CatalogConnection connection, ISettin
             + "To get the new version, uninstall it, then install it again. Uninstall, then update does both."; // 020 R1.3
     }
 
+    /// <summary>ERROR_PACKAGE_ALREADY_EXISTS: Windows has a package of that identity with other contents (013 R5).</summary>
+    internal const uint PackageAlreadyExists = 0x80073CFB;
+
+    /// <summary>
+    /// 013 R5.1, R5.2: what happened and what to do. Measured: WinGet removed the leftover copy after the error, and the
+    /// Retry then stopped at 0x80073D02 because the program was running.
+    /// </summary>
+    internal static string LeftoverCopyMessage(OperationKind kind, string packageName, string? version)
+    {
+        var name = string.IsNullOrWhiteSpace(packageName) ? "the package" : packageName;
+        var what = kind == OperationKind.Upgrade ? "the update" : "the install";
+        var refused = string.IsNullOrWhiteSpace(version)
+            ? $"Windows refused {name}: a different copy of the version it was installing"
+            : $"Windows refused {PackageInfo.NameWith(name, version)}: a different copy of that same version";
+        return $"{refused} was already on this PC, left by an earlier install or update that didn't finish. "
+            + $"WinGet removed that copy afterwards, so Retry should get past this. Close {name} first: Windows finishes {what} "
+            + $"only while {name} isn't running.";
+    }
+
     /// <summary>CO_E_APPNOTFOUND: WinGet couldn't start a program, seen for the EA app's missing uninstaller (013 R1.2).</summary>
     internal const int AppNotFound = unchecked((int)0x800401F5);
 
@@ -798,7 +818,8 @@ public sealed class WinGetPackageInstaller(CatalogConnection connection, ISettin
     /// <param name="goingBackTo">The chosen older version when this install goes back over a newer one (014 R3.3), else null.</param>
     internal static OperationOutcome MapInstallResult(OperationKind kind, InstallResultStatus status, uint installerErrorCode, bool rebootRequired,
         InstallScope scope, int extendedError = 0, string packageName = "", IReadOnlyList<string>? runningFiles = null,
-        Func<int, string?>? describe = null, string? goingBackTo = null, string? installedVersion = null, OperationMode mode = OperationMode.Silent)
+        Func<int, string?>? describe = null, string? goingBackTo = null, string? installedVersion = null, OperationMode mode = OperationMode.Silent,
+        string? targetVersion = null)
     {
         var done = kind == OperationKind.Upgrade ? "Updated" : "Installed";
         return MarkDeclined(status == InstallResultStatus.InstallError, installerErrorCode, extendedError, status switch
@@ -820,6 +841,9 @@ public sealed class WinGetPackageInstaller(CatalogConnection connection, ISettin
             InstallResultStatus.InstallError when AdminRightsCodes.Lacks(installerErrorCode, extendedError) =>
                 Failed($"{(string.IsNullOrWhiteSpace(packageName) ? "The package" : packageName)}'s installer needs administrator rights and didn't ask for them.")
                     with { OffersRetryAsAdmin = true },
+            // 013 R5: an MSIX refused because a different copy of that version was already on the PC (Intelligent Terminal, 2026-12-18).
+            InstallResultStatus.InstallError when installerErrorCode == PackageAlreadyExists =>
+                Failed(LeftoverCopyMessage(kind, packageName, goingBackTo ?? targetVersion)),
             InstallResultStatus.InstallError when goingBackTo is not null =>
                 Failed(GoingBackFailedMessage(packageName, goingBackTo)) with { OffersUninstallFirst = true }, // R3.5
             InstallResultStatus.InstallError when installerErrorCode == 0 && extendedError != 0 =>

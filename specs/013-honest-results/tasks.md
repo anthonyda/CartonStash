@@ -1,6 +1,6 @@
 # 013 – Honest operation results: Tasks
 
-**Status:** Done (2026-11-07)
+**Status:** Done (2026-11-07). Amendment R5: done (2026-12-18), unit tests only
 **Design:** [design.md](design.md)
 
 Tick a task only when its verification passes. Keep tasks small enough for one commit.
@@ -32,10 +32,21 @@ Manual checks run in the CartonStash-Test VM (or Windows Sandbox), never on the 
   - EA app: install an older `ElectronicArts.EADesktop`, delete `C:\Program Files\Electronic Arts\EA Desktop\EA Desktop\EAUninstall.exe`, then update → the R1.2 message.
   - An ordinary update and an ordinary uninstall still say "Updated successfully" / "Uninstalled successfully". Run Update all on several packages and note whether it's noticeably slower.
 
+## Amendment R5 (approved 2026-12-18)
+
+- [x] **T8.** `PackageAlreadyExists`, `LeftoverCopyMessage`, `MapInstallResult(targetVersion)` and its arm; `InstallAsync`
+  passes the target version. *(R5.1 to R5.4)*
+  - Verify: `WinGetErrorMessageTests`: update and install wording, with and without a version, a name that carries the
+    version; `Retryable`; going back with `0x80073CFB` gets R5's message; exit code `0x80073CF0` unchanged.
+  - 2026-12-18: done, the five `WinGetErrorMessageTests` under "013 R5". `PackageInfo.NameWith` gained a static form for a bare name.
+- [x] **T9.** CHANGELOG entry; statuses and roadmap row. Manual check: none possible (Q1); record unit tests only.
+  - 2026-12-18: CHANGELOG 1.7.3.
+
 ## Manual verification log
 
 | Criterion | Date | Result | Notes |
 |-----------|------|--------|-------|
+| R5.1 to R5.4 | – | Unit tests only | No VM case can be set up (Q1). The wording rests on the maintainer's two runs of 2026-12-18 (11:37 and 15:32) |
 | R3.1 | 2026-11-07 | Pass | Miniconda3 py314_26.9.3-0 → py314_26.9.4-0: "… can't be updated in place: its publisher asks for it to be uninstalled first. To get the new version, uninstall it, then install it again." No Retry. Log keeps `CatalogError`, exit code 0, `0x8A150114` (R4.1). |
 | R1.2 | 2026-11-07 | Pass | EA app's thin installer always installs the latest (13.822.0.6335), so the host's state was rebuilt: ARP `DisplayVersion` set back to 13.813.1.6327 and `EAUninstall.exe` deleted. Update: "WinGet couldn't start a program needed to update EA app: it wasn't found (0x800401F5). Repairing or reinstalling EA app from its publisher may fix this." Retry kept. WinGet's log shows the same `ShellExecuteInstallerHandler.cpp(353)` failure as on the host. |
 | R2.2 | 2026-11-07 | Not reproducible | `Autodesk.Fusion` 2704.1.36 can't be installed any more: its manifest's URL now serves a newer downloader (hash mismatch, `0x8A150011`). Covered by `AfterUpdateTests` only. |

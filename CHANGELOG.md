@@ -2,6 +2,12 @@
 
 What's new in each version of CartonStash. Get it from the [Microsoft Store](https://apps.microsoft.com/detail/9MT37M7DBZRK).
 
+## 1.7.3
+
+### Fixed
+
+- **A clear message when Windows refuses an app update because of a leftover copy.** If an earlier update of an app from an MSIX package didn't finish, often because the app was running, Windows can keep a different copy of the new version and refuse the next attempt. The update used to fail with only "error code 0x80073CFB". It now says what happened, that Retry should get past it, and to close the app first, since Windows only finishes the update while it isn't running.
+
 ## 1.7.2
 
 ### Changed

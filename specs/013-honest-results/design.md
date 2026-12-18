@@ -1,6 +1,6 @@
 # 013 – Honest operation results: Design
 
-**Status:** Done (2026-11-07). Approved 2026-11-07
+**Status:** Done (2026-11-07). Approved 2026-11-07. **Amendment R5: done 2026-12-18**
 **Requirements:** [requirements.md](requirements.md)
 
 ## Overview
@@ -191,3 +191,28 @@ Manual checks, in the CartonStash-Test VM only (never on this PC):
   source problems, and the internet message is right for those (011).
 - **R2 as a failure instead of a warning.** Rejected: WinGet reported success and the installer may really be finishing.
   A warning says what we know.
+
+## Amendment R5: an MSIX update refused because of a leftover copy (approved 2026-12-18)
+
+**Overview.** One more arm in `WinGetPackageInstaller.MapInstallResult`, keyed on the installer exit code, as 017's
+admin-rights codes are. Nothing else changes: no new call to WinGet, no new button, Retry as today.
+
+| Layer | Type | Change |
+|-------|------|--------|
+| Core/Services | `WinGetPackageInstaller` | `PackageAlreadyExists = 0x80073CFB` (`ERROR_PACKAGE_ALREADY_EXISTS`); `LeftoverCopyMessage(name, version)`; `MapInstallResult` gains `targetVersion` (the chosen version, else the package's available version), passed from `InstallAsync` |
+
+**Where the arm goes.** `InstallError` with exit code `0x80073CFB`, for an install or an update, after 003 R7's in-use
+arm, 003 R8.4's uninstall arm and 017's admin arm (none of which match this code), and before going back's arm (014
+R3.3), whose advice to uninstall first doesn't fit: the installed version isn't what's in the way. Any extended error
+(seen: `0x8A15010D`). `Retryable` stays true.
+
+**Wording (R5.1, R5.2).** "Windows refused Intelligent Terminal 0.3.3491.0: a different copy of that same version was
+already on this PC, left by an earlier install or update that didn't finish. WinGet removed that copy afterwards, so
+Retry should get past this. Close Intelligent Terminal first: Windows finishes the update only while Intelligent
+Terminal isn't running." With no version known, "Windows refused {name}: a different copy of the version it was
+installing …". For an install, "the install" in place of "the update". The name already carrying the version (as
+installed entries do, 020 T11) isn't repeated: `PackageInfo.NameWith`'s rule.
+
+**Testing.** Unit tests only (`WinGetErrorMessageTests`): the message for an update and an install, with and without a
+version; Retry kept; the arm before going back's; another exit code unchanged. No VM case can be set up (Q1).
+
