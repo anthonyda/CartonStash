@@ -116,16 +116,24 @@ So the message is a bare code, and the update's own retry may well work, since t
 | ID   | Story | Criterion |
 |------|-------|-----------|
 | R5.1 | US4   | If an install or update fails with the installer exit code `0x80073CFB`, then the result shall say: "Windows refused {name} {version}: a different copy of that same version was already on this PC, left by an earlier install or update that didn't finish." followed by R5.2. |
-| R5.2 | US4   | The next sentence shall say what to do, as measured in Q1. *Proposed, if Retry worked:* "WinGet removes that copy after this error, so Retry should work." *If it didn't:* "If Retry fails the same way, the copy belongs to another account on this PC, and only an administrator can remove it." |
+| R5.2 | US4   | The next sentences shall say what to do: "WinGet removed that copy afterwards, so Retry should get past this. Close {name} first: Windows finishes the update only while {name} isn't running." *(Settled by Q1's Retry, 2026-12-18.)* |
 | R5.3 | –     | Retry stays. The app removes nothing itself (P2). |
 | R5.4 | –     | Only `0x80073CFB`, the measured code. WinGet's status, exit code and extended error stay in the operation log (R4.1); every other result reads as today (R4.2). |
 
 ### Open questions
 
-- **Q1. Does Retry work?** *Proposed:* the maintainer presses Retry on Intelligent Terminal (or Update on its row) and
-  the result settles R5.2's wording. No VM case: an MSIX that Windows staged with other contents under the same version
-  isn't something the VM can be set up with on demand.
+- **Q1. Does Retry work?** *Answered 2026-12-18, the maintainer's Retry at 15:32* (log
+  `20261218-153255-Upgrade-Microsoft.IntelligentTerminal.log`): staging 0.3.3491.0 succeeded this time, so the leftover
+  copy was no longer in the way. Registering it then failed with `0x80073D02`, "Unable to install because the following
+  apps need to be closed Microsoft.IntelligentTerminal_0.3.3301.0_x64", and WinGet still reported `Ok`, exit 0; the app
+  showed 013 R2.2's "Update not confirmed" warning, which the maintainer found right. Intelligent Terminal was running
+  (`WindowsTerminal.exe`, `wta.exe`, `wtcli.exe` from its 0.3.3301.0 package, read with `Get-Process`). The 2026-12-17
+  failures were the same `0x80073D02`, so a running Intelligent Terminal is likely how the leftover copy came about.
+  Not measured: whether the update finishes once it's closed. No VM case: Windows staging other contents under the same
+  version can't be set up on demand.
 - **Q2. An action to remove the leftover copy?** *Proposed:* not now. It isn't something WinGet does on request
   (constitution A2), it may need administrator rights for another account's copy, and one case was seen.
-- **Q3. The earlier `0x80073D02` failures (an app to close).** *Proposed:* out of scope. They didn't come from CartonStash;
-  003 R7 already words WinGet's own in-use errors. Add it when CartonStash measures one.
+- **Q3. `0x80073D02` (an app to close) behind an "Update not confirmed".** Now measured from CartonStash (Q1), but WinGet
+  reports it as success, so it shows only in WinGet's log. *Proposed:* out of scope here: R2.2's warning reads right,
+  and naming the running app would mean reading WinGet's log text, which no requirement does yet. A spec of its own if
+  wanted.
